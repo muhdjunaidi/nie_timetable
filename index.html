@@ -50,6 +50,10 @@
       background-color: rgba(15, 23, 42, 0.45);
       backdrop-filter: blur(4px);
     }
+    /* 5-Day Glance sticky shadows */
+    .sticky-time-shadow {
+      box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -58,7 +62,7 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
 
   <!-- Top Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+  <header class="bg-white border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <!-- Brand & Student Info -->
@@ -133,6 +137,9 @@
         <button id="tab-weekly" onclick="switchView('weekly')" class="shrink-0 whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition-all text-center">
           Weekly Calendar
         </button>
+        <button id="tab-glance" onclick="switchView('glance')" class="shrink-0 whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all text-center">
+          5-Day Glance
+        </button>
         <button id="tab-daily" onclick="switchView('daily')" class="shrink-0 whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all text-center">
           Daily Agenda
         </button>
@@ -176,6 +183,46 @@
       <!-- Weekly Grid -->
       <div id="weekly-grid" class="grid grid-cols-1 md:grid-cols-5 gap-3 sm:gap-4">
         <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 1B: 5-DAY GLANCE TIME-GRID VIEW -->
+    <section id="view-glance" class="hidden space-y-4">
+      <!-- Week Navigation Bar (Synchronized with Weekly Calendar) + Fit/Scroll Toggle -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-2">
+          <button onclick="changeWeek(-1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors" aria-label="Previous week">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+          </button>
+          <select id="glance-week-selector" onchange="onWeekSelect(this.value)" class="flex-1 sm:w-72 px-3 py-2 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <!-- Populated by JS -->
+          </select>
+          <button onclick="changeWeek(1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors" aria-label="Next week">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-2">
+          <span class="text-xs text-slate-500 hidden sm:inline">08:00 – 20:00 • Mon–Fri</span>
+          <!-- Fit Screen vs Scroll toggle (optimized for iPhone) -->
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold">
+            <button id="glance-mode-fit" type="button" onclick="setGlanceMode('fit')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition-all">
+              Fit Screen
+            </button>
+            <button id="glance-mode-scroll" type="button" onclick="setGlanceMode('scroll')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all">
+              Scroll
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Day Time-Grid Matrix -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div id="glance-scroll-wrapper" class="overflow-x-auto overflow-y-auto max-h-[75vh] relative">
+          <div id="glance-grid-canvas" class="w-full">
+            <!-- Populated by JS -->
+          </div>
+        </div>
       </div>
     </section>
 
@@ -368,6 +415,7 @@
     let currentView = 'weekly';
     let currentWeekIndex = 0; // Index into semesterWeeks
     let selectedDailyDate = '2027-01-04'; // Default: Mon, 4 Jan 2027
+    let glanceMode = 'fit'; // 'fit' | 'scroll'
     const SEMESTER_YEAR = 2027;
     const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
     const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -464,10 +512,13 @@
     }
 
     function populateWeekSelector() {
-      const sel = document.getElementById('week-selector');
-      sel.innerHTML = semesterWeeks.map((w, idx) =>
+      const optionsHtml = semesterWeeks.map((w, idx) =>
         `<option value="${idx}" ${idx === currentWeekIndex ? 'selected' : ''}>${w.label}</option>`
       ).join('');
+      const sel = document.getElementById('week-selector');
+      if (sel) sel.innerHTML = optionsHtml;
+      const gSel = document.getElementById('glance-week-selector');
+      if (gSel) gSel.innerHTML = optionsHtml;
     }
 
     function updateStats() {
@@ -577,6 +628,210 @@
       updateStats();
     }
 
+    // -------------------------------------------------------------------------
+    // 5-DAY GLANCE TIME-GRID VIEW (08:00 – 20:00, Mon–Fri side-by-side)
+    // -------------------------------------------------------------------------
+    function setGlanceMode(mode) {
+      glanceMode = mode;
+      const fitBtn = document.getElementById('glance-mode-fit');
+      const scrollBtn = document.getElementById('glance-mode-scroll');
+      if (mode === 'fit') {
+        fitBtn.className = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition-all';
+        scrollBtn.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all';
+      } else {
+        scrollBtn.className = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition-all';
+        fitBtn.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all';
+      }
+      renderGlanceView();
+    }
+
+    function layoutDayOverlaps(dayClasses) {
+      // Assign side-by-side column indices for overlapping events
+      const items = dayClasses.map(c => ({
+        course: c,
+        start: toMinutes(c.start),
+        end: toMinutes(c.end),
+        col: 0,
+        cols: 1,
+      })).sort((a, b) => a.start - b.start || b.end - a.end);
+
+      // Group into connected overlapping clusters
+      let cluster = [];
+      let clusterEnd = -1;
+
+      const flushCluster = () => {
+        if (cluster.length === 0) return;
+        const colEnds = [];
+        cluster.forEach(item => {
+          let placed = false;
+          for (let i = 0; i < colEnds.length; i++) {
+            if (item.start >= colEnds[i]) {
+              item.col = i;
+              colEnds[i] = item.end;
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) {
+            item.col = colEnds.length;
+            colEnds.push(item.end);
+          }
+        });
+        const totalCols = Math.max(1, colEnds.length);
+        cluster.forEach(item => { item.cols = totalCols; });
+        cluster = [];
+        clusterEnd = -1;
+      };
+
+      items.forEach(item => {
+        if (cluster.length > 0 && item.start >= clusterEnd) {
+          flushCluster();
+        }
+        cluster.push(item);
+        if (item.end > clusterEnd) clusterEnd = item.end;
+      });
+      flushCluster();
+      return items;
+    }
+
+    function compactVenue(venue) {
+      if (!venue) return '';
+      if (/async|online|ntulearn/i.test(venue)) return 'Online';
+      const first = venue.split(',')[0].trim();
+      return first.length > 10 ? first.slice(0, 10) : first;
+    }
+
+    function renderGlanceView() {
+      const canvas = document.getElementById('glance-grid-canvas');
+      if (!canvas) return;
+      const week = semesterWeeks[currentWeekIndex];
+
+      const START_MIN = 8 * 60;       // 08:00 (480)
+      const END_MIN = 20 * 60;        // 20:00 (1200)
+      const STEP_MIN = 30;            // 30-min increments
+      const SLOT_COUNT = (END_MIN - START_MIN) / STEP_MIN; // 24 intervals (08:00 to 20:00)
+      const ROW_PX = glanceMode === 'fit' ? 24 : 32; // compact height on fit mode
+      const TOTAL_PX = SLOT_COUNT * ROW_PX;
+
+      // Grid template: sticky left time col + 5 equal day columns
+      const isScroll = glanceMode === 'scroll';
+      canvas.className = isScroll ? 'min-w-[680px] w-full' : 'w-full';
+      const gridColsClass = isScroll
+        ? 'grid-cols-[54px_repeat(5,minmax(120px,1fr))]'
+        : 'grid-cols-[44px_repeat(5,minmax(0,1fr))] sm:grid-cols-[58px_repeat(5,minmax(0,1fr))]';
+
+      // Build header row (non-sticky vertically so it scrolls naturally)
+      let headerCells = `
+        <div class="sticky left-0 z-20 bg-slate-50 border-b border-r border-slate-200 px-1 py-2 text-center sticky-time-shadow flex items-center justify-center">
+          <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-500">Time</span>
+        </div>
+      `;
+      for (let i = 0; i < 5; i++) {
+        const dayDate = new Date(week.monday);
+        dayDate.setDate(dayDate.getDate() + i);
+        const dayCount = getClassesForDate(dayDate).length;
+        headerCells += `
+          <div class="bg-slate-50 border-b border-r last:border-r-0 border-slate-200 px-1 py-2 text-center">
+            <div class="text-[10px] sm:text-xs font-bold text-slate-800 leading-tight">${DAYS[i]}</div>
+            <div class="text-[9px] sm:text-[11px] font-medium text-slate-500 leading-tight mt-0.5">${dayDate.getDate()} ${MONTHS[dayDate.getMonth()]}</div>
+            ${dayCount > 0 ? `<div class="mt-0.5 mx-auto w-fit px-1.5 py-[1px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-indigo-100 text-indigo-700">${dayCount}</div>` : ''}
+          </div>
+        `;
+      }
+
+      // Build sticky left time column (08:00 to 20:00 labeled every 30 mins)
+      let timeLabelsHtml = '';
+      for (let s = 0; s <= SLOT_COUNT; s++) {
+        const mins = START_MIN + s * STEP_MIN;
+        const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+        const mm = String(mins % 60).padStart(2, '0');
+        const isHour = mm === '00' || s === 0 || s === SLOT_COUNT;
+        const topPx = s * ROW_PX;
+        timeLabelsHtml += `
+          <div class="absolute left-0 right-0 pr-1 sm:pr-1.5 text-right leading-none -translate-y-1/2 select-none ${isHour ? 'text-[9px] sm:text-[10px] font-semibold text-slate-700' : 'text-[8px] sm:text-[9px] text-slate-400'}" style="top:${topPx}px;">
+            ${hh}:${mm}
+          </div>
+        `;
+      }
+
+      // Build horizontal gridlines HTML (shared across each day column)
+      let gridLinesHtml = '';
+      for (let s = 0; s <= SLOT_COUNT; s++) {
+        const mins = START_MIN + s * STEP_MIN;
+        const isHalf = mins % 60 === 30;
+        gridLinesHtml += `
+          <div class="absolute left-0 right-0 border-t ${isHalf ? 'border-slate-100 border-dashed' : 'border-slate-200'}" style="top:${s * ROW_PX}px;"></div>
+        `;
+      }
+
+      // Build 5 day columns with positioned class blocks
+      let dayColsHtml = '';
+      for (let i = 0; i < 5; i++) {
+        const dayDate = new Date(week.monday);
+        dayDate.setDate(dayDate.getDate() + i);
+        const dayClasses = getClassesForDate(dayDate);
+        const laidOut = layoutDayOverlaps(dayClasses);
+
+        let blocksHtml = '';
+        laidOut.forEach(item => {
+          const c = item.course;
+          const idx = courses.indexOf(c);
+          const cs = getColorScheme(c.code);
+          const isLecture = /lecture/i.test(c.group);
+
+          const clampedStart = Math.max(START_MIN, item.start);
+          const clampedEnd = Math.min(END_MIN, item.end);
+          if (clampedEnd <= clampedStart) return;
+
+          const topPx = ((clampedStart - START_MIN) / STEP_MIN) * ROW_PX;
+          const heightPx = Math.max(18, ((clampedEnd - clampedStart) / STEP_MIN) * ROW_PX - 2);
+          const widthPct = 100 / item.cols;
+          const leftPct = item.col * widthPct;
+          const venueShort = compactVenue(c.venue);
+
+          const isNarrow = item.cols > 1 && glanceMode === 'fit';
+          blocksHtml += `
+            <button
+              type="button"
+              onclick="openClassModal(${idx})"
+              title="${c.code} (${c.group}) • ${c.start}–${c.end} • ${c.venue}"
+              class="absolute rounded-md sm:rounded-lg border ${cs.border} ${cs.bg} hover:brightness-95 hover:shadow-md transition-all overflow-hidden text-left cursor-pointer z-10 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              style="top:${topPx + 1}px; height:${heightPx}px; left:calc(${leftPct}% + 1px); width:calc(${widthPct}% - 2px);"
+            >
+              <div class="absolute left-0 top-0 bottom-0 w-[3px] ${cs.bar}"></div>
+              <div class="pl-1.5 pr-0.5 py-0.5 h-full flex flex-col justify-start leading-tight overflow-hidden">
+                <div class="flex items-center justify-between gap-0.5">
+                  <span class="${isNarrow ? 'text-[7.5px]' : 'text-[8.5px]'} sm:text-[11px] font-bold ${cs.text} truncate">${c.code}</span>
+                  ${!isNarrow ? `<span class="hidden sm:inline-block shrink-0 text-[8px] font-semibold px-1 rounded ${cs.badge}">${isLecture ? 'LEC' : 'TUT'}</span>` : ''}
+                </div>
+                ${heightPx >= 34 && !isNarrow ? `<span class="text-[7px] sm:text-[9px] font-semibold ${cs.badge} w-fit px-1 rounded mt-0.5 sm:hidden">${isLecture ? 'LEC' : 'TUT'}</span>` : ''}
+                ${heightPx >= 46 ? `<span class="text-[7px] sm:text-[9.5px] ${cs.sub} truncate mt-0.5">${venueShort}</span>` : ''}
+              </div>
+            </button>
+          `;
+        });
+
+        dayColsHtml += `
+          <div class="relative border-r last:border-r-0 border-slate-200 bg-white" style="height:${TOTAL_PX}px;">
+            ${gridLinesHtml}
+            ${blocksHtml}
+          </div>
+        `;
+      }
+
+      canvas.innerHTML = `
+        <div class="grid ${gridColsClass} w-full">
+          ${headerCells}
+          <div class="sticky left-0 z-10 bg-slate-50 border-r border-slate-200 relative sticky-time-shadow" style="height:${TOTAL_PX}px;">
+            ${timeLabelsHtml}
+          </div>
+          ${dayColsHtml}
+        </div>
+      `;
+
+      updateStats();
+    }
+
     function renderDailyView() {
       const picker = document.getElementById('daily-date-picker');
       picker.value = selectedDailyDate;
@@ -677,7 +932,7 @@
     // =========================================================================
     function switchView(view) {
       currentView = view;
-      ['weekly', 'daily', 'directory'].forEach(v => {
+      ['weekly', 'glance', 'daily', 'directory'].forEach(v => {
         const sec = document.getElementById(`view-${v}`);
         const tab = document.getElementById(`tab-${v}`);
         if (v === view) {
@@ -690,6 +945,7 @@
       });
 
       if (view === 'weekly') renderWeeklyView();
+      if (view === 'glance') renderGlanceView();
       if (view === 'daily') renderDailyView();
       if (view === 'directory') renderDirectory();
     }
@@ -698,14 +954,23 @@
       const next = currentWeekIndex + delta;
       if (next >= 0 && next < semesterWeeks.length) {
         currentWeekIndex = next;
-        document.getElementById('week-selector').value = currentWeekIndex;
+        const sel = document.getElementById('week-selector');
+        if (sel) sel.value = currentWeekIndex;
+        const gSel = document.getElementById('glance-week-selector');
+        if (gSel) gSel.value = currentWeekIndex;
         renderWeeklyView();
+        renderGlanceView();
       }
     }
 
     function onWeekSelect(val) {
       currentWeekIndex = parseInt(val, 10) || 0;
+      const sel = document.getElementById('week-selector');
+      if (sel) sel.value = currentWeekIndex;
+      const gSel = document.getElementById('glance-week-selector');
+      if (gSel) gSel.value = currentWeekIndex;
       renderWeeklyView();
+      renderGlanceView();
     }
 
     function changeDay(delta) {
@@ -818,6 +1083,7 @@
           }
           renderHeader();
           renderWeeklyView();
+          renderGlanceView();
           renderDailyView();
           renderDirectory();
           status.className = 'text-sm rounded-xl p-3 border bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -867,6 +1133,7 @@
       renderHeader();
       populateWeekSelector();
       renderWeeklyView();
+      renderGlanceView();
       renderDailyView();
       renderDirectory();
       showToast('Reset to pre-loaded Jan 2027 Semester timetable', 'info');
@@ -879,6 +1146,7 @@
       renderHeader();
       populateWeekSelector();
       renderWeeklyView();
+      renderGlanceView();
       renderDailyView();
       renderDirectory();
     });
