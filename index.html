@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NTU/NIE Student Timetable Viewer — Jan 2027</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- PDF.js via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (replaces alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <!-- Brand & Student Info -->
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="h-11 w-11 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900" id="student-name">MUHAMMAD JUNAIDI BIN ARIP</h1>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100" id="student-semester">Jan 2027 Semester</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              <span id="student-matric" class="font-medium text-slate-700">P2700235L</span>
+              <span class="mx-1.5 text-slate-300">•</span>
+              <span id="student-programme">PGDE (Primary) (CS1: Mathematics CS2: Science)</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button onclick="resetToSample()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors" title="Reset to pre-loaded Jan 2027 data">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span class="hidden sm:inline">Reset Sample</span>
+          </button>
+          <button onclick="openImportModal()" class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            Import PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Summary Stats Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Timetable Summary">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Course Sessions</p>
+        <p class="text-2xl font-bold text-slate-900 mt-1" id="stat-total-sessions">23</p>
+        <p class="text-xs text-slate-500 mt-0.5"><span id="stat-unique-courses">10</span> unique modules</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Classes This Week</p>
+        <p class="text-2xl font-bold text-indigo-600 mt-1" id="stat-week-classes">0</p>
+        <p class="text-xs text-slate-500 mt-0.5" id="stat-week-label">Jan 4 – Jan 8</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Hours This Week</p>
+        <p class="text-2xl font-bold text-slate-900 mt-1" id="stat-week-hours">0h</p>
+        <p class="text-xs text-slate-500 mt-0.5">Scheduled contact time</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Next / First Class</p>
+        <p class="text-sm sm:text-base font-bold text-slate-900 mt-1 truncate" id="stat-next-course">—</p>
+        <p class="text-xs text-slate-500 mt-0.5 truncate" id="stat-next-meta">—</p>
+      </div>
+    </section>
+
+    <!-- View Tabs & Legend -->
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <div class="inline-flex w-full sm:w-auto max-w-full shrink-0 items-center gap-1 p-1 rounded-xl bg-slate-200/80 box-border overflow-x-auto">
+        <button id="tab-weekly" onclick="switchView('weekly')" class="shrink-0 whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition-all text-center">
+          Weekly Calendar
+        </button>
+        <button id="tab-daily" onclick="switchView('daily')" class="shrink-0 whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all text-center">
+          Daily Agenda
+        </button>
+        <button id="tab-directory" onclick="switchView('directory')" class="shrink-0 whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all text-center">
+          All Courses
+        </button>
+      </div>
+
+      <!-- Subject Color Legend -->
+      <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200"><span class="w-2 h-2 rounded-full bg-blue-500"></span>QCM (Math CS)</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>QCS (Sci CS)</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200"><span class="w-2 h-2 rounded-full bg-purple-500"></span>QED (Ed Studies)</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200"><span class="w-2 h-2 rounded-full bg-amber-500"></span>QSM (Math Subj)</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200"><span class="w-2 h-2 rounded-full bg-teal-500"></span>QSS (Sci Subj)</span>
+      </div>
+    </div>
+
+    <!-- VIEW 1: WEEKLY CALENDAR VIEW -->
+    <section id="view-weekly" class="space-y-4">
+      <!-- Week Navigation Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-2">
+          <button onclick="changeWeek(-1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors" aria-label="Previous week">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+          </button>
+          <select id="week-selector" onchange="onWeekSelect(this.value)" class="flex-1 sm:w-72 px-3 py-2 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <!-- Populated by JS -->
+          </select>
+          <button onclick="changeWeek(1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors" aria-label="Next week">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+          </button>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 font-medium">
+            Showing ONLY actual classes for this week
+          </span>
+        </div>
+      </div>
+
+      <!-- Weekly Grid -->
+      <div id="weekly-grid" class="grid grid-cols-1 md:grid-cols-5 gap-3 sm:gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 2: DAILY AGENDA VIEW -->
+    <section id="view-daily" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-2">
+          <button onclick="changeDay(-1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors" aria-label="Previous day">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+          </button>
+          <input type="date" id="daily-date-picker" onchange="onDailyDateChange(this.value)" min="2027-01-01" max="2027-06-30" class="px-3 py-2 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button onclick="changeDay(1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors" aria-label="Next day">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+          </button>
+        </div>
+        <p class="text-sm font-semibold text-slate-700" id="daily-date-heading">Monday, 4 Jan 2027</p>
+      </div>
+
+      <div id="daily-agenda-list" class="space-y-3">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 3: ALL COURSES DIRECTORY -->
+    <section id="view-directory" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row gap-3 shadow-sm">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input type="text" id="dir-search" oninput="renderDirectory()" placeholder="Search course code, tutor, or venue..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <select id="dir-prefix-filter" onchange="renderDirectory()" class="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">All Prefixes</option>
+            <option value="QCM">QCM (Math CS)</option>
+            <option value="QCS">QCS (Science CS)</option>
+            <option value="QED">QED (Education)</option>
+            <option value="QSM">QSM (Math Subj)</option>
+            <option value="QSS">QSS (Science Subj)</option>
+          </select>
+          <select id="dir-type-filter" onchange="renderDirectory()" class="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">All Types</option>
+            <option value="Tutorial">Tutorial</option>
+            <option value="Lecture">Lecture</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="directory-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>NTU/NIE Student Timetable Viewer • All PDF processing happens locally in your browser.</p>
+      <p>Pre-loaded with Jan 2027 Semester data</p>
+    </div>
+  </footer>
+
+  <!-- CLASS DETAIL MODAL -->
+  <div id="class-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="if(event.target === this) closeClassModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+      <div id="modal-header-bar" class="h-2 bg-indigo-500"></div>
+      <div class="p-6 space-y-5">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-xl font-bold text-slate-900" id="modal-course-code">QCM10A</h2>
+              <span id="modal-type-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Tutorial Group 3</span>
+            </div>
+            <p class="text-sm text-slate-500 mt-1" id="modal-day-time">MON • 08:30 – 11:30</p>
+          </div>
+          <button onclick="closeClassModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors" aria-label="Close modal">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 text-sm bg-slate-50 rounded-xl p-4 border border-slate-100">
+          <div class="flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-slate-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+            <div>
+              <p class="text-xs font-medium text-slate-500">Venue</p>
+              <p class="font-medium text-slate-800" id="modal-venue">7-B1-06</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-slate-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+            <div>
+              <p class="text-xs font-medium text-slate-500">Tutor / Lecturer</p>
+              <p class="font-medium text-slate-800" id="modal-tutor">ylecai: Elaine Cai Yu Ling (MME)</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">All Scheduled Dates (<span id="modal-dates-count">0</span>)</p>
+          <div id="modal-dates-list" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+            <!-- Date badges populated by JS -->
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button onclick="closeClassModal()" class="px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPORT PDF MODAL -->
+  <div id="import-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="if(event.target === this) closeImportModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-6 space-y-5">
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Import NTU/NIE Timetable PDF</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Files are processed 100% locally in your browser using PDF.js.</p>
+          </div>
+          <button onclick="closeImportModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Drop Zone -->
+        <label id="drop-zone" for="pdf-file-input" class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-2xl bg-slate-50 hover:bg-indigo-50/40 cursor-pointer transition-all p-6 text-center">
+          <svg class="w-10 h-10 text-indigo-500 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          <p class="text-sm font-semibold text-slate-800">Click to upload or drag &amp; drop PDF</p>
+          <p class="text-xs text-slate-500 mt-1">Supports standard NTU/NIE Student Time-Table PDFs</p>
+          <input id="pdf-file-input" type="file" accept="application/pdf,.pdf" class="hidden" onchange="handlePdfFile(this.files[0])" />
+        </label>
+
+        <div id="import-status" class="hidden text-sm rounded-xl p-3 border"></div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button onclick="resetToSample(); closeImportModal();" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Reset to Sample (Jan 2027)</button>
+          <button onclick="closeImportModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PRE-LOADED NTU/NIE JAN 2027 TIMETABLE DATA
+    // =========================================================================
+    const SAMPLE_STUDENT = {
+      name: "MUHAMMAD JUNAIDI BIN ARIP",
+      matric: "P2700235L",
+      programme: "PGDE (Primary) (CS1: Mathematics CS2: Science)",
+      semester: "Jan 2027 Semester",
+    };
+
+    const SAMPLE_COURSES = [
+      { code: "QCM10B", group: "Tutorial Group 3", day: "MON", start: "08:30", end: "10:30", venue: "7-B1-06", tutor: "ylecai: Elaine Cai Yu Ling (MME)", dates: ["05/04","12/04","19/04","26/04","03/05","10/05","24/05"] },
+      { code: "QCM10A", group: "Tutorial Group 3", day: "MON", start: "08:30", end: "11:30", venue: "7-B1-06", tutor: "ylecai: Elaine Cai Yu Ling (MME)", dates: ["04/01","11/01","18/01","25/01","01/02","15/02","22/02","08/03","15/03","22/03","29/03"] },
+      { code: "QSS10B", group: "Tutorial Group 3", day: "MON", start: "11:30", end: "14:30", venue: "2-01-LT5", tutor: "PFPLEE: Lee Peng Foo, Peter (NSSE)", dates: ["26/04"] },
+      { code: "QCM10A", group: "Lecture Group 1", day: "MON", start: "13:30", end: "14:30", venue: "2-01-LT5", tutor: "KEDNG, KKYEO, WLNG, cheonghl, tanhf, wchia, ylecai", dates: ["04/01","11/01","18/01","25/01","01/02","15/02","22/02","08/03","22/03"] },
+      { code: "QED10H", group: "Tutorial Group 16", day: "MON", start: "15:30", end: "17:30", venue: "3-01-TR306", tutor: "liplee: Lee Lin Ping (SCCCE)", dates: ["04/01","11/01","18/01","25/01","01/02","15/02","22/02","08/03","15/03","22/03","29/03","05/04","12/04"] },
+      { code: "QSS10A", group: "Tutorial Group 4", day: "TUE", start: "08:30", end: "11:30", venue: "7-02-32", tutor: "tlnlim: Norman Lim T-Lon (NSSE)", dates: ["05/01","12/01","19/01","26/01","02/02","09/02","16/02","23/02"] },
+      { code: "QED10A", group: "Tutorial Group 15", day: "TUE", start: "11:30", end: "14:30", venue: "TBA", tutor: "hpliang: Liang Hong Poh (LSA)", dates: ["05/01","12/01","19/01","26/01","02/02","09/02","16/02","23/02"] },
+      { code: "QSM10A", group: "Tutorial Group 3", day: "TUE", start: "13:30", end: "15:30", venue: "7-01-TR708", tutor: "SHUTLER: Paul Maurice Edmund Shutler (MME)", dates: ["09/03","16/03","23/03","30/03","06/04","13/04","20/04","27/04","04/05","11/05","18/05","25/05"] },
+      { code: "QED10C", group: "Tutorial Group 15", day: "TUE", start: "14:30", end: "17:30", venue: "7-01-TR712", tutor: "limjs: Lim Jit Sy (PCHD)", dates: ["05/01","12/01","19/01","26/01","02/02","09/02","16/02","23/02"] },
+      { code: "QED10I", group: "Tutorial Group 20", day: "TUE", start: "17:30", end: "19:30", venue: "Asynchronous (NTULearn), Online, 2-01-TR215, 3-01-TR317", tutor: "ngbe: Betsy Ng (PCHD)", dates: ["05/01","19/01","26/01","02/02","09/02","16/02","09/03","16/03","30/03","06/04","13/04","20/04","04/05","11/05","18/05","25/05"] },
+      { code: "QED10G", group: "Tutorial Group 5", day: "TUE", start: "17:30", end: "19:30", venue: "3-01-TR320", tutor: "changxpj: Chang Xiao Ping, Julian (HSSE)", dates: ["12/01","23/03","27/04"] },
+      { code: "QCM10A", group: "Tutorial Group 3", day: "WED", start: "08:30", end: "11:30", venue: "7-B1-06", tutor: "ylecai: Elaine Cai Yu Ling (MME)", dates: ["06/01","13/01","20/01","27/01","03/02","10/02","17/02","24/02","17/03","24/03","31/03","07/04"] },
+      { code: "QCM10B", group: "Tutorial Group 3", day: "WED", start: "11:30", end: "13:30", venue: "7-B1-06", tutor: "ylecai: Elaine Cai Yu Ling (MME)", dates: ["14/04","21/04","28/04","05/05","12/05","19/05"] },
+      { code: "QED10E", group: "Lecture Group 2", day: "WED", start: "14:30", end: "15:30", venue: "2-01-LT7", tutor: "SLLIM: Lim Seok Lai (ALC/TEUP), yktan: Tan Ying Kiat (PCHD)", dates: ["13/01","20/01","27/01","10/02","17/02","24/02","17/03","24/03","31/03","07/04","14/04","21/04","28/04"] },
+      { code: "QCS10B", group: "Tutorial Group 7", day: "WED", start: "15:30", end: "18:30", venue: "7-01-TR701", tutor: "jchang: Jina Chang (NSSE)", dates: ["05/05","12/05","19/05","26/05"] },
+      { code: "QCS10B", group: "Lecture Group 4", day: "WED", start: "15:30", end: "18:30", venue: "7-02-04", tutor: "angkk: Ang Keng Kiat (NSSE), jchang: Jina Chang (NSSE)", dates: ["17/03","24/03","31/03","07/04","14/04","21/04","28/04"] },
+      { code: "QED10G", group: "Lecture Group 1", day: "WED", start: "17:30", end: "19:30", venue: "TBA", tutor: "PCHD16 (PCHD)", dates: ["24/02"] },
+      { code: "QED10B", group: "Tutorial Group 15", day: "THU", start: "10:30", end: "12:30", venue: "3-01-TR304", tutor: "TBA", dates: ["14/01","21/01","28/01","04/02","11/02","18/02"] },
+      { code: "QED10D", group: "Tutorial Group 15", day: "THU", start: "13:30", end: "16:30", venue: "2-01-TR201", tutor: "ymjyeo: Yeo Young Muay, Jemima (PCHD)", dates: ["11/03","18/03","25/03","01/04","08/04","15/04","22/04","29/04","06/05","13/05","27/05"] },
+      { code: "QCS10A", group: "Tutorial Group 4", day: "THU", start: "15:30", end: "18:30", venue: "3-01-TR318, 7-02-04", tutor: "NSSE10 (NSSE)", dates: ["07/01","14/01","21/01","28/01","04/02","11/02"] },
+      { code: "QSS10B", group: "Tutorial Group 3", day: "FRI", start: "13:30", end: "16:30", venue: "2-01-LT5", tutor: "PFPLEE: Lee Peng Foo, Peter (NSSE)", dates: ["12/03","19/03","02/04","09/04","16/04","23/04","30/04"] },
+      { code: "QCS10A", group: "Tutorial Group 4", day: "FRI", start: "14:30", end: "17:30", venue: "3-01-TR318, 7-02-04", tutor: "NSSE10 (NSSE)", dates: ["08/01","15/01","22/01","29/01","05/02","12/02"] },
+      { code: "QSM10A", group: "Lecture Group 1", day: "FRI", start: "17:30", end: "19:30", venue: "2-01-LT7", tutor: "SHUTLER: Paul Maurice Edmund Shutler (MME)", dates: ["30/04","28/05"] },
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & HELPERS
+    // =========================================================================
+    let studentInfo = { ...SAMPLE_STUDENT };
+    let courses = JSON.parse(JSON.stringify(SAMPLE_COURSES));
+    let currentView = 'weekly';
+    let currentWeekIndex = 0; // Index into semesterWeeks
+    let selectedDailyDate = '2027-01-04'; // Default: Mon, 4 Jan 2027
+    const SEMESTER_YEAR = 2027;
+    const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
+    const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    // Generate all Monday-to-Friday weeks from Jan 4, 2027 to May 31, 2027
+    const semesterWeeks = [];
+    (function buildWeeks() {
+      let d = new Date(2027, 0, 4); // Mon Jan 4, 2027
+      let weekNum = 1;
+      while (d <= new Date(2027, 4, 31)) {
+        const mon = new Date(d);
+        const fri = new Date(d);
+        fri.setDate(fri.getDate() + 4);
+        semesterWeeks.push({
+          weekNum,
+          monday: mon,
+          friday: fri,
+          label: `Week ${weekNum}: ${mon.getDate()} ${MONTHS[mon.getMonth()]} – ${fri.getDate()} ${MONTHS[fri.getMonth()]} 2027`
+        });
+        d.setDate(d.getDate() + 7);
+        weekNum++;
+      }
+    })();
+
+    function getPrefix(code) {
+      return (code || '').substring(0, 3).toUpperCase();
+    }
+
+    function getColorScheme(code) {
+      const p = getPrefix(code);
+      switch (p) {
+        case 'QCM': return { bg: 'bg-blue-50', border: 'border-blue-200', bar: 'bg-blue-500', text: 'text-blue-900', badge: 'bg-blue-100 text-blue-800', sub: 'text-blue-700' };
+        case 'QCS': return { bg: 'bg-emerald-50', border: 'border-emerald-200', bar: 'bg-emerald-500', text: 'text-emerald-900', badge: 'bg-emerald-100 text-emerald-800', sub: 'text-emerald-700' };
+        case 'QED': return { bg: 'bg-purple-50', border: 'border-purple-200', bar: 'bg-purple-500', text: 'text-purple-900', badge: 'bg-purple-100 text-purple-800', sub: 'text-purple-700' };
+        case 'QSM': return { bg: 'bg-amber-50', border: 'border-amber-200', bar: 'bg-amber-500', text: 'text-amber-900', badge: 'bg-amber-100 text-amber-800', sub: 'text-amber-700' };
+        case 'QSS': return { bg: 'bg-teal-50', border: 'border-teal-200', bar: 'bg-teal-500', text: 'text-teal-900', badge: 'bg-teal-100 text-teal-800', sub: 'text-teal-700' };
+        default:    return { bg: 'bg-slate-50', border: 'border-slate-200', bar: 'bg-slate-500', text: 'text-slate-900', badge: 'bg-slate-100 text-slate-800', sub: 'text-slate-600' };
+      }
+    }
+
+    function formatDDMM(dateObj) {
+      const dd = String(dateObj.getDate()).padStart(2, '0');
+      const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+      return `${dd}/${mm}`;
+    }
+
+    function toMinutes(timeStr) {
+      const [h, m] = timeStr.split(':').map(Number);
+      return (h * 60) + (m || 0);
+    }
+
+    function durationHours(start, end) {
+      return Math.max(0, (toMinutes(end) - toMinutes(start)) / 60);
+    }
+
+    function isOnlineVenue(venue) {
+      return /online|async|ntulearn/i.test(venue || '');
+    }
+
+    function getClassesForDate(dateObj) {
+      const ddmm = formatDDMM(dateObj);
+      return courses
+        .filter(c => c.dates.includes(ddmm))
+        .sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-800',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl px-4 py-3 text-sm font-medium shadow-lg border transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 3. RENDER FUNCTIONS
+    // =========================================================================
+    function renderHeader() {
+      document.getElementById('student-name').textContent = studentInfo.name;
+      document.getElementById('student-matric').textContent = studentInfo.matric;
+      document.getElementById('student-programme').textContent = studentInfo.programme;
+      document.getElementById('student-semester').textContent = studentInfo.semester;
+    }
+
+    function populateWeekSelector() {
+      const sel = document.getElementById('week-selector');
+      sel.innerHTML = semesterWeeks.map((w, idx) =>
+        `<option value="${idx}" ${idx === currentWeekIndex ? 'selected' : ''}>${w.label}</option>`
+      ).join('');
+    }
+
+    function updateStats() {
+      const uniqueCodes = new Set(courses.map(c => c.code));
+      document.getElementById('stat-total-sessions').textContent = courses.length;
+      document.getElementById('stat-unique-courses').textContent = uniqueCodes.size;
+
+      const week = semesterWeeks[currentWeekIndex];
+      let weekCount = 0;
+      let weekHours = 0;
+      let firstClass = null;
+
+      for (let i = 0; i < 5; i++) {
+        const dayDate = new Date(week.monday);
+        dayDate.setDate(dayDate.getDate() + i);
+        const dayClasses = getClassesForDate(dayDate);
+        weekCount += dayClasses.length;
+        dayClasses.forEach(c => {
+          weekHours += durationHours(c.start, c.end);
+          if (!firstClass) {
+            firstClass = { course: c, date: dayDate };
+          }
+        });
+      }
+
+      document.getElementById('stat-week-classes').textContent = weekCount;
+      document.getElementById('stat-week-label').textContent = `${week.monday.getDate()} ${MONTHS[week.monday.getMonth()]} – ${week.friday.getDate()} ${MONTHS[week.friday.getMonth()]}`;
+      document.getElementById('stat-week-hours').textContent = `${weekHours % 1 === 0 ? weekHours : weekHours.toFixed(1)}h`;
+
+      if (firstClass) {
+        document.getElementById('stat-next-course').textContent = `${firstClass.course.code} (${firstClass.course.day})`;
+        document.getElementById('stat-next-meta').textContent = `${firstClass.course.start}–${firstClass.course.end} • ${firstClass.course.venue}`;
+      } else {
+        document.getElementById('stat-next-course').textContent = 'No classes';
+        document.getElementById('stat-next-meta').textContent = 'Enjoy your break!';
+      }
+    }
+
+    function renderWeeklyView() {
+      const grid = document.getElementById('weekly-grid');
+      const week = semesterWeeks[currentWeekIndex];
+      grid.innerHTML = '';
+
+      for (let i = 0; i < 5; i++) {
+        const dayDate = new Date(week.monday);
+        dayDate.setDate(dayDate.getDate() + i);
+        const dayClasses = getClassesForDate(dayDate);
+
+        const col = document.createElement('div');
+        col.className = 'bg-white rounded-2xl border border-slate-200 flex flex-col overflow-hidden shadow-sm';
+
+        // Column Header
+        const header = document.createElement('div');
+        header.className = 'px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between';
+        header.innerHTML = `
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">${DAY_NAMES[i]}</p>
+            <p class="text-sm font-bold text-slate-900">${dayDate.getDate()} ${MONTHS[dayDate.getMonth()]}</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${dayClasses.length ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-500'}">${dayClasses.length}</span>
+        `;
+        col.appendChild(header);
+
+        // Class Cards
+        const body = document.createElement('div');
+        body.className = 'p-3 space-y-2.5 flex-1 min-h-[180px]';
+
+        if (dayClasses.length === 0) {
+          body.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center text-center py-8 px-2">
+              <p class="text-xs font-medium text-slate-400">No classes scheduled</p>
+            </div>
+          `;
+        } else {
+          dayClasses.forEach(c => {
+            const idx = courses.indexOf(c);
+            const cs = getColorScheme(c.code);
+            const isOnline = isOnlineVenue(c.venue);
+            const isLecture = /lecture/i.test(c.group);
+
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.onclick = () => openClassModal(idx);
+            card.className = `w-full text-left rounded-xl border ${cs.border} ${cs.bg} p-3 hover:shadow-md transition-all relative overflow-hidden group`;
+            card.innerHTML = `
+              <div class="absolute left-0 top-0 bottom-0 w-1 ${cs.bar}"></div>
+              <div class="pl-2 space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-sm font-bold ${cs.text}">${c.code}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${cs.badge}">${isLecture ? 'LEC' : 'TUT'}</span>
+                </div>
+                <p class="text-xs font-semibold text-slate-700">${c.start} – ${c.end}</p>
+                <div class="flex flex-wrap items-center gap-1 pt-0.5">
+                  <span class="text-[11px] ${cs.sub} truncate max-w-full">${c.venue}</span>
+                  ${isOnline ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700">Online</span>' : ''}
+                </div>
+              </div>
+            `;
+            body.appendChild(card);
+          });
+        }
+
+        col.appendChild(body);
+        grid.appendChild(col);
+      }
+
+      updateStats();
+    }
+
+    function renderDailyView() {
+      const picker = document.getElementById('daily-date-picker');
+      picker.value = selectedDailyDate;
+      const [y, m, d] = selectedDailyDate.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const dayName = dateObj.toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+      document.getElementById('daily-date-heading').textContent = dayName;
+
+      const list = document.getElementById('daily-agenda-list');
+      const dayClasses = getClassesForDate(dateObj);
+
+      if (dayClasses.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center shadow-sm">
+            <p class="text-base font-semibold text-slate-700">Free day! No classes scheduled.</p>
+            <p class="text-sm text-slate-500 mt-1">Try selecting another weekday between Jan and May 2027.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = dayClasses.map(c => {
+        const idx = courses.indexOf(c);
+        const cs = getColorScheme(c.code);
+        const dur = durationHours(c.start, c.end);
+        const isOnline = isOnlineVenue(c.venue);
+        return `
+          <div onclick="openClassModal(${idx})" class="bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 shadow-sm hover:shadow-md transition-all cursor-pointer relative overflow-hidden">
+            <div class="hidden sm:block absolute left-0 top-0 bottom-0 w-1.5 ${cs.bar}"></div>
+            <div class="sm:w-32 shrink-0 sm:pl-2">
+              <p class="text-base font-bold text-slate-900">${c.start} – ${c.end}</p>
+              <p class="text-xs font-medium text-slate-500">${dur} hr${dur !== 1 ? 's' : ''}</p>
+            </div>
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-base font-bold ${cs.text}">${c.code}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${cs.badge}">${c.group}</span>
+                ${isOnline ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">Online / Async</span>' : ''}
+              </div>
+              <p class="text-sm text-slate-600 truncate"><span class="font-medium text-slate-800">Venue:</span> ${c.venue}</p>
+              <p class="text-xs text-slate-500 truncate"><span class="font-medium text-slate-700">Tutor:</span> ${c.tutor}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDirectory() {
+      const search = document.getElementById('dir-search').value.toLowerCase().trim();
+      const prefix = document.getElementById('dir-prefix-filter').value;
+      const type = document.getElementById('dir-type-filter').value;
+
+      const filtered = courses.filter(c => {
+        if (prefix !== 'ALL' && getPrefix(c.code) !== prefix) return false;
+        if (type !== 'ALL' && !c.group.toLowerCase().includes(type.toLowerCase())) return false;
+        if (search) {
+          const hay = `${c.code} ${c.group} ${c.venue} ${c.tutor} ${c.day}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      const grid = document.getElementById('directory-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+            No courses match your search filters.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(c => {
+        const idx = courses.indexOf(c);
+        const cs = getColorScheme(c.code);
+        return `
+          <div onclick="openClassModal(${idx})" class="bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 p-5 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-lg font-bold ${cs.text}">${c.code}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${cs.badge}">${c.group}</span>
+              </div>
+              <p class="text-sm font-semibold text-slate-800">${c.day} • ${c.start} – ${c.end}</p>
+              <p class="text-xs text-slate-600"><span class="font-medium">Venue:</span> ${c.venue}</p>
+              <p class="text-xs text-slate-500 line-clamp-2"><span class="font-medium text-slate-700">Tutor:</span> ${c.tutor}</p>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-500">${c.dates.length} session${c.dates.length !== 1 ? 's' : ''}</span>
+              <span class="font-semibold text-indigo-600">View dates →</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION & MODALS
+    // =========================================================================
+    function switchView(view) {
+      currentView = view;
+      ['weekly', 'daily', 'directory'].forEach(v => {
+        const sec = document.getElementById(`view-${v}`);
+        const tab = document.getElementById(`tab-${v}`);
+        if (v === view) {
+          sec.classList.remove('hidden');
+          tab.className = 'shrink-0 whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition-all text-center';
+        } else {
+          sec.classList.add('hidden');
+          tab.className = 'shrink-0 whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all text-center';
+        }
+      });
+
+      if (view === 'weekly') renderWeeklyView();
+      if (view === 'daily') renderDailyView();
+      if (view === 'directory') renderDirectory();
+    }
+
+    function changeWeek(delta) {
+      const next = currentWeekIndex + delta;
+      if (next >= 0 && next < semesterWeeks.length) {
+        currentWeekIndex = next;
+        document.getElementById('week-selector').value = currentWeekIndex;
+        renderWeeklyView();
+      }
+    }
+
+    function onWeekSelect(val) {
+      currentWeekIndex = parseInt(val, 10) || 0;
+      renderWeeklyView();
+    }
+
+    function changeDay(delta) {
+      const [y, m, d] = selectedDailyDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + delta);
+      selectedDailyDate = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+      renderDailyView();
+    }
+
+    function onDailyDateChange(val) {
+      if (val) {
+        selectedDailyDate = val;
+        renderDailyView();
+      }
+    }
+
+    function openClassModal(idx) {
+      const c = courses[idx];
+      if (!c) return;
+      const cs = getColorScheme(c.code);
+      document.getElementById('modal-header-bar').className = `h-2 ${cs.bar}`;
+      document.getElementById('modal-course-code').textContent = c.code;
+      const badge = document.getElementById('modal-type-badge');
+      badge.textContent = c.group;
+      badge.className = `px-2.5 py-0.5 rounded-full text-xs font-semibold ${cs.badge}`;
+      document.getElementById('modal-day-time').textContent = `${c.day} • ${c.start} – ${c.end} (${durationHours(c.start, c.end)} hr)`;
+      document.getElementById('modal-venue').textContent = c.venue;
+      document.getElementById('modal-tutor').textContent = c.tutor;
+      document.getElementById('modal-dates-count').textContent = c.dates.length;
+
+      document.getElementById('modal-dates-list').innerHTML = c.dates.map(d =>
+        `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">${d}</span>`
+      ).join('');
+
+      const modal = document.getElementById('class-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeClassModal() {
+      const modal = document.getElementById('class-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openImportModal() {
+      const status = document.getElementById('import-status');
+      status.classList.add('hidden');
+      const modal = document.getElementById('import-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeImportModal() {
+      const modal = document.getElementById('import-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 5. PDF IMPORT (PDF.js) & SAMPLE RESET
+    // =========================================================================
+    const dropZone = document.getElementById('drop-zone');
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropZone.classList.add('border-indigo-500', 'bg-indigo-50');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, e => {
+        e.preventDefault();
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50');
+      });
+    });
+    dropZone.addEventListener('drop', e => {
+      const file = e.dataTransfer.files[0];
+      if (file) handlePdfFile(file);
+    });
+
+    async function handlePdfFile(file) {
+      const status = document.getElementById('import-status');
+      if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+        status.className = 'text-sm rounded-xl p-3 border bg-rose-50 text-rose-700 border-rose-200';
+        status.textContent = 'Please select a valid .pdf file.';
+        status.classList.remove('hidden');
+        return;
+      }
+
+      status.className = 'text-sm rounded-xl p-3 border bg-indigo-50 text-indigo-700 border-indigo-200';
+      status.textContent = `Reading "${file.name}"...`;
+      status.classList.remove('hidden');
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          fullText += content.items.map(item => item.str).join(' ') + '\n';
+        }
+
+        const parsed = parseNtuTimetableText(fullText);
+        if (parsed.length > 0) {
+          courses = parsed;
+          if (/P\d{7}[A-Z]/i.test(fullText)) {
+            const mMatch = fullText.match(/P\d{7}[A-Z]/i);
+            if (mMatch) studentInfo.matric = mMatch[0].toUpperCase();
+          }
+          renderHeader();
+          renderWeeklyView();
+          renderDailyView();
+          renderDirectory();
+          status.className = 'text-sm rounded-xl p-3 border bg-emerald-50 text-emerald-700 border-emerald-200';
+          status.textContent = `Success! Extracted ${parsed.length} course sessions from "${file.name}".`;
+          showToast(`Imported ${parsed.length} sessions from PDF`, 'success');
+        } else {
+          status.className = 'text-sm rounded-xl p-3 border bg-amber-50 text-amber-800 border-amber-200';
+          status.textContent = 'PDF read successfully, but no standard "Allocated Courses" rows matched. Keeping your current timetable intact.';
+        }
+      } catch (err) {
+        console.error(err);
+        status.className = 'text-sm rounded-xl p-3 border bg-rose-50 text-rose-700 border-rose-200';
+        status.textContent = 'Could not parse PDF in browser. You can continue using the pre-loaded timetable.';
+      }
+    }
+
+    function parseNtuTimetableText(text) {
+      // Best-effort regex parser for NTU/NIE Allocated Courses table rows
+      const results = [];
+      const rowRegex = /([A-Z]{3}\d{2}[A-Z0-9])\s+((?:Tutorial|Lecture)\s+Group\s+\d+)\s+(MON|TUE|WED|THU|FRI|SAT)\s+(\d{4})\s+(\d{4})\s+([\d\/,\s]+?)\s+([0-9A-Za-z\-,\(\)\s]+?)(?=\s+[A-Z]{3}\d{2}[A-Z0-9]\s+(?:Tutorial|Lecture)|$)/gi;
+      let m;
+      while ((m = rowRegex.exec(text)) !== null) {
+        const startRaw = m[4];
+        const endRaw = m[5];
+        const datesRaw = m[6].replace(/\s+/g, '');
+        const dates = datesRaw.match(/\d{2}\/\d{2}/g) || [];
+        if (dates.length === 0) continue;
+        results.push({
+          code: m[1].toUpperCase(),
+          group: m[2].trim(),
+          day: m[3].toUpperCase(),
+          start: `${startRaw.slice(0,2)}:${startRaw.slice(2)}`,
+          end: `${endRaw.slice(0,2)}:${endRaw.slice(2)}`,
+          venue: m[7].trim().slice(0, 60) || 'TBA',
+          tutor: 'See PDF',
+          dates,
+        });
+      }
+      return results;
+    }
+
+    function resetToSample() {
+      studentInfo = { ...SAMPLE_STUDENT };
+      courses = JSON.parse(JSON.stringify(SAMPLE_COURSES));
+      currentWeekIndex = 0;
+      selectedDailyDate = '2027-01-04';
+      renderHeader();
+      populateWeekSelector();
+      renderWeeklyView();
+      renderDailyView();
+      renderDirectory();
+      showToast('Reset to pre-loaded Jan 2027 Semester timetable', 'info');
+    }
+
+    // =========================================================================
+    // 6. INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderHeader();
+      populateWeekSelector();
+      renderWeeklyView();
+      renderDailyView();
+      renderDirectory();
+    });
+  </script>
+</body>
+</html>
