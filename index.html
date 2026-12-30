@@ -30,7 +30,6 @@
       background-color: #f8fafc;
       color: #0f172a;
     }
-    /* Custom subtle scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -50,7 +49,6 @@
       background-color: rgba(15, 23, 42, 0.45);
       backdrop-filter: blur(4px);
     }
-    /* 5-Day Glance sticky shadows */
     .sticky-time-shadow {
       box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
     }
@@ -58,14 +56,13 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Toast Notification Container (replaces alert/confirm) -->
+  <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
 
   <!-- Top Header -->
   <header class="bg-white border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <!-- Brand & Student Info -->
         <div class="flex items-start sm:items-center gap-3">
           <div class="h-11 w-11 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -85,7 +82,6 @@
           </div>
         </div>
 
-        <!-- Action Buttons -->
         <div class="flex items-center gap-2.5 shrink-0">
           <button onclick="resetToSample()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors" title="Reset to pre-loaded Jan 2027 data">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -160,15 +156,12 @@
 
     <!-- VIEW 1: WEEKLY CALENDAR VIEW -->
     <section id="view-weekly" class="space-y-4">
-      <!-- Week Navigation Bar -->
       <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
         <div class="flex items-center gap-2">
           <button onclick="changeWeek(-1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors" aria-label="Previous week">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
           </button>
-          <select id="week-selector" onchange="onWeekSelect(this.value)" class="flex-1 sm:w-72 px-3 py-2 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <!-- Populated by JS -->
-          </select>
+          <select id="week-selector" onchange="onWeekSelect(this.value)" class="flex-1 sm:w-72 px-3 py-2 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
           <button onclick="changeWeek(1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors" aria-label="Next week">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
           </button>
@@ -180,23 +173,17 @@
         </div>
       </div>
 
-      <!-- Weekly Grid -->
-      <div id="weekly-grid" class="grid grid-cols-1 md:grid-cols-5 gap-3 sm:gap-4">
-        <!-- Populated by JS -->
-      </div>
+      <div id="weekly-grid" class="grid grid-cols-1 md:grid-cols-5 gap-3 sm:gap-4"></div>
     </section>
 
     <!-- VIEW 1B: 5-DAY GLANCE TIME-GRID VIEW -->
     <section id="view-glance" class="hidden space-y-4">
-      <!-- Week Navigation Bar (Synchronized with Weekly Calendar) + Fit/Scroll Toggle -->
       <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
         <div class="flex items-center gap-2">
           <button onclick="changeWeek(-1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors" aria-label="Previous week">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
           </button>
-          <select id="glance-week-selector" onchange="onWeekSelect(this.value)" class="flex-1 sm:w-72 px-3 py-2 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <!-- Populated by JS -->
-          </select>
+          <select id="glance-week-selector" onchange="onWeekSelect(this.value)" class="flex-1 sm:w-72 px-3 py-2 text-sm font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
           <button onclick="changeWeek(1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors" aria-label="Next week">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
           </button>
@@ -204,7 +191,6 @@
 
         <div class="flex items-center justify-between sm:justify-end gap-2">
           <span class="text-xs text-slate-500 hidden sm:inline">08:00 – 20:00 • Mon–Fri</span>
-          <!-- Fit Screen vs Scroll toggle (optimized for iPhone) -->
           <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold">
             <button id="glance-mode-fit" type="button" onclick="setGlanceMode('fit')" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition-all">
               Fit Screen
@@ -216,12 +202,10 @@
         </div>
       </div>
 
-      <!-- 5-Day Time-Grid Matrix -->
+      <!-- 5-Day Time-Grid Matrix (Compact Fit Screen mode) -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div id="glance-scroll-wrapper" class="overflow-x-auto overflow-y-auto max-h-[75vh] relative">
-          <div id="glance-grid-canvas" class="w-full">
-            <!-- Populated by JS -->
-          </div>
+        <div id="glance-scroll-wrapper" class="overflow-x-auto overflow-y-visible relative">
+          <div id="glance-grid-canvas" class="w-full"></div>
         </div>
       </div>
     </section>
@@ -241,9 +225,7 @@
         <p class="text-sm font-semibold text-slate-700" id="daily-date-heading">Monday, 4 Jan 2027</p>
       </div>
 
-      <div id="daily-agenda-list" class="space-y-3">
-        <!-- Populated by JS -->
-      </div>
+      <div id="daily-agenda-list" class="space-y-3"></div>
     </section>
 
     <!-- VIEW 3: ALL COURSES DIRECTORY -->
@@ -272,9 +254,7 @@
         </div>
       </div>
 
-      <div id="directory-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <!-- Populated by JS -->
-      </div>
+      <div id="directory-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
   </main>
@@ -324,9 +304,7 @@
 
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">All Scheduled Dates (<span id="modal-dates-count">0</span>)</p>
-          <div id="modal-dates-list" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
-            <!-- Date badges populated by JS -->
-          </div>
+          <div id="modal-dates-list" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1"></div>
         </div>
 
         <div class="pt-2 flex justify-end">
@@ -350,7 +328,6 @@
           </button>
         </div>
 
-        <!-- Drop Zone -->
         <label id="drop-zone" for="pdf-file-input" class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-2xl bg-slate-50 hover:bg-indigo-50/40 cursor-pointer transition-all p-6 text-center">
           <svg class="w-10 h-10 text-indigo-500 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
@@ -371,9 +348,6 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. PRE-LOADED NTU/NIE JAN 2027 TIMETABLE DATA
-    // =========================================================================
     const SAMPLE_STUDENT = {
       name: "MUHAMMAD JUNAIDI BIN ARIP",
       matric: "P2700235L",
@@ -407,24 +381,20 @@
       { code: "QSM10A", group: "Lecture Group 1", day: "FRI", start: "17:30", end: "19:30", venue: "2-01-LT7", tutor: "SHUTLER: Paul Maurice Edmund Shutler (MME)", dates: ["30/04","28/05"] },
     ];
 
-    // =========================================================================
-    // 2. APPLICATION STATE & HELPERS
-    // =========================================================================
     let studentInfo = { ...SAMPLE_STUDENT };
     let courses = JSON.parse(JSON.stringify(SAMPLE_COURSES));
     let currentView = 'weekly';
-    let currentWeekIndex = 0; // Index into semesterWeeks
-    let selectedDailyDate = '2027-01-04'; // Default: Mon, 4 Jan 2027
-    let glanceMode = 'fit'; // 'fit' | 'scroll'
+    let currentWeekIndex = 0;
+    let selectedDailyDate = '2027-01-04';
+    let glanceMode = 'fit'; // Default: Fit Screen without vertical scrolling
     const SEMESTER_YEAR = 2027;
     const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
     const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
     const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-    // Generate all Monday-to-Friday weeks from Jan 4, 2027 to May 31, 2027
     const semesterWeeks = [];
     (function buildWeeks() {
-      let d = new Date(2027, 0, 4); // Mon Jan 4, 2027
+      let d = new Date(2027, 0, 4);
       let weekNum = 1;
       while (d <= new Date(2027, 4, 31)) {
         const mon = new Date(d);
@@ -443,6 +413,14 @@
 
     function getPrefix(code) {
       return (code || '').substring(0, 3).toUpperCase();
+    }
+
+    function getGroupBadge(groupStr) {
+      const str = (groupStr || '').trim();
+      const isLec = /lecture/i.test(str);
+      const numMatch = str.match(/(\d+)/);
+      const prefix = isLec ? 'LEC' : 'TUT';
+      return numMatch ? `${prefix} ${numMatch[1]}` : prefix;
     }
 
     function getColorScheme(code) {
@@ -501,9 +479,6 @@
       }, 3200);
     }
 
-    // =========================================================================
-    // 3. RENDER FUNCTIONS
-    // =========================================================================
     function renderHeader() {
       document.getElementById('student-name').textContent = studentInfo.name;
       document.getElementById('student-matric').textContent = studentInfo.matric;
@@ -570,7 +545,6 @@
         const col = document.createElement('div');
         col.className = 'bg-white rounded-2xl border border-slate-200 flex flex-col overflow-hidden shadow-sm';
 
-        // Column Header
         const header = document.createElement('div');
         header.className = 'px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between';
         header.innerHTML = `
@@ -582,7 +556,6 @@
         `;
         col.appendChild(header);
 
-        // Class Cards
         const body = document.createElement('div');
         body.className = 'p-3 space-y-2.5 flex-1 min-h-[180px]';
 
@@ -597,7 +570,7 @@
             const idx = courses.indexOf(c);
             const cs = getColorScheme(c.code);
             const isOnline = isOnlineVenue(c.venue);
-            const isLecture = /lecture/i.test(c.group);
+            const groupBadge = getGroupBadge(c.group);
 
             const card = document.createElement('button');
             card.type = 'button';
@@ -608,7 +581,7 @@
               <div class="pl-2 space-y-1">
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-sm font-bold ${cs.text}">${c.code}</span>
-                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${cs.badge}">${isLecture ? 'LEC' : 'TUT'}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap ${cs.badge}">${groupBadge}</span>
                 </div>
                 <p class="text-xs font-semibold text-slate-700">${c.start} – ${c.end}</p>
                 <div class="flex flex-wrap items-center gap-1 pt-0.5">
@@ -628,25 +601,24 @@
       updateStats();
     }
 
-    // -------------------------------------------------------------------------
-    // 5-DAY GLANCE TIME-GRID VIEW (08:00 – 20:00, Mon–Fri side-by-side)
-    // -------------------------------------------------------------------------
     function setGlanceMode(mode) {
       glanceMode = mode;
       const fitBtn = document.getElementById('glance-mode-fit');
       const scrollBtn = document.getElementById('glance-mode-scroll');
+      const wrapper = document.getElementById('glance-scroll-wrapper');
       if (mode === 'fit') {
         fitBtn.className = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition-all';
         scrollBtn.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all';
+        if (wrapper) wrapper.className = 'overflow-x-auto overflow-y-visible relative';
       } else {
         scrollBtn.className = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm transition-all';
         fitBtn.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all';
+        if (wrapper) wrapper.className = 'overflow-x-auto overflow-y-auto max-h-[75vh] relative';
       }
       renderGlanceView();
     }
 
     function layoutDayOverlaps(dayClasses) {
-      // Assign side-by-side column indices for overlapping events
       const items = dayClasses.map(c => ({
         course: c,
         start: toMinutes(c.start),
@@ -655,7 +627,6 @@
         cols: 1,
       })).sort((a, b) => a.start - b.start || b.end - a.end);
 
-      // Group into connected overlapping clusters
       let cluster = [];
       let clusterEnd = -1;
 
@@ -706,23 +677,21 @@
       if (!canvas) return;
       const week = semesterWeeks[currentWeekIndex];
 
-      const START_MIN = 8 * 60;       // 08:00 (480)
-      const END_MIN = 20 * 60;        // 20:00 (1200)
-      const STEP_MIN = 30;            // 30-min increments
-      const SLOT_COUNT = (END_MIN - START_MIN) / STEP_MIN; // 24 intervals (08:00 to 20:00)
-      const ROW_PX = glanceMode === 'fit' ? 24 : 32; // compact height on fit mode
+      const START_MIN = 8 * 60;
+      const END_MIN = 20 * 60;
+      const STEP_MIN = 30;
+      const SLOT_COUNT = (END_MIN - START_MIN) / STEP_MIN;
+      const ROW_PX = glanceMode === 'fit' ? 20 : 34; // Compact 20px rows in Fit Screen mode
       const TOTAL_PX = SLOT_COUNT * ROW_PX;
 
-      // Grid template: sticky left time col + 5 equal day columns
       const isScroll = glanceMode === 'scroll';
       canvas.className = isScroll ? 'min-w-[680px] w-full' : 'w-full';
       const gridColsClass = isScroll
         ? 'grid-cols-[54px_repeat(5,minmax(120px,1fr))]'
         : 'grid-cols-[44px_repeat(5,minmax(0,1fr))] sm:grid-cols-[58px_repeat(5,minmax(0,1fr))]';
 
-      // Build header row (non-sticky vertically so it scrolls naturally)
       let headerCells = `
-        <div class="sticky left-0 z-20 bg-slate-50 border-b border-r border-slate-200 px-1 py-2 text-center sticky-time-shadow flex items-center justify-center">
+        <div class="sticky left-0 z-20 bg-slate-50 border-b border-r border-slate-200 px-1 py-1.5 text-center sticky-time-shadow flex items-center justify-center">
           <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-500">Time</span>
         </div>
       `;
@@ -731,7 +700,7 @@
         dayDate.setDate(dayDate.getDate() + i);
         const dayCount = getClassesForDate(dayDate).length;
         headerCells += `
-          <div class="bg-slate-50 border-b border-r last:border-r-0 border-slate-200 px-1 py-2 text-center">
+          <div class="bg-slate-50 border-b border-r last:border-r-0 border-slate-200 px-1 py-1.5 text-center">
             <div class="text-[10px] sm:text-xs font-bold text-slate-800 leading-tight">${DAYS[i]}</div>
             <div class="text-[9px] sm:text-[11px] font-medium text-slate-500 leading-tight mt-0.5">${dayDate.getDate()} ${MONTHS[dayDate.getMonth()]}</div>
             ${dayCount > 0 ? `<div class="mt-0.5 mx-auto w-fit px-1.5 py-[1px] rounded-full text-[8px] sm:text-[9px] font-semibold bg-indigo-100 text-indigo-700">${dayCount}</div>` : ''}
@@ -739,7 +708,6 @@
         `;
       }
 
-      // Build sticky left time column (08:00 to 20:00 labeled every 30 mins)
       let timeLabelsHtml = '';
       for (let s = 0; s <= SLOT_COUNT; s++) {
         const mins = START_MIN + s * STEP_MIN;
@@ -748,13 +716,12 @@
         const isHour = mm === '00' || s === 0 || s === SLOT_COUNT;
         const topPx = s * ROW_PX;
         timeLabelsHtml += `
-          <div class="absolute left-0 right-0 pr-1 sm:pr-1.5 text-right leading-none -translate-y-1/2 select-none ${isHour ? 'text-[9px] sm:text-[10px] font-semibold text-slate-700' : 'text-[8px] sm:text-[9px] text-slate-400'}" style="top:${topPx}px;">
+          <div class="absolute left-0 right-0 pr-1 sm:pr-1.5 text-right leading-none -translate-y-1/2 select-none ${isHour ? 'text-[8.5px] sm:text-[9.5px] font-semibold text-slate-700' : 'text-[7.5px] sm:text-[8.5px] text-slate-400'}" style="top:${topPx}px;">
             ${hh}:${mm}
           </div>
         `;
       }
 
-      // Build horizontal gridlines HTML (shared across each day column)
       let gridLinesHtml = '';
       for (let s = 0; s <= SLOT_COUNT; s++) {
         const mins = START_MIN + s * STEP_MIN;
@@ -764,7 +731,6 @@
         `;
       }
 
-      // Build 5 day columns with positioned class blocks
       let dayColsHtml = '';
       for (let i = 0; i < 5; i++) {
         const dayDate = new Date(week.monday);
@@ -777,14 +743,14 @@
           const c = item.course;
           const idx = courses.indexOf(c);
           const cs = getColorScheme(c.code);
-          const isLecture = /lecture/i.test(c.group);
+          const groupBadge = getGroupBadge(c.group);
 
           const clampedStart = Math.max(START_MIN, item.start);
           const clampedEnd = Math.min(END_MIN, item.end);
           if (clampedEnd <= clampedStart) return;
 
           const topPx = ((clampedStart - START_MIN) / STEP_MIN) * ROW_PX;
-          const heightPx = Math.max(18, ((clampedEnd - clampedStart) / STEP_MIN) * ROW_PX - 2);
+          const heightPx = Math.max(16, ((clampedEnd - clampedStart) / STEP_MIN) * ROW_PX - 2);
           const widthPct = 100 / item.cols;
           const leftPct = item.col * widthPct;
           const venueShort = compactVenue(c.venue);
@@ -799,13 +765,13 @@
               style="top:${topPx + 1}px; height:${heightPx}px; left:calc(${leftPct}% + 1px); width:calc(${widthPct}% - 2px);"
             >
               <div class="absolute left-0 top-0 bottom-0 w-[3px] ${cs.bar}"></div>
-              <div class="pl-1.5 pr-0.5 py-0.5 h-full flex flex-col justify-start leading-tight overflow-hidden">
+              <div class="pl-1.5 pr-0.5 py-[1px] h-full flex flex-col justify-start leading-tight overflow-hidden">
                 <div class="flex items-center justify-between gap-0.5">
-                  <span class="${isNarrow ? 'text-[7.5px]' : 'text-[8.5px]'} sm:text-[11px] font-bold ${cs.text} truncate">${c.code}</span>
-                  ${!isNarrow ? `<span class="hidden sm:inline-block shrink-0 text-[8px] font-semibold px-1 rounded ${cs.badge}">${isLecture ? 'LEC' : 'TUT'}</span>` : ''}
+                  <span class="${isNarrow ? 'text-[7.5px]' : 'text-[8px]'} sm:text-[10.5px] font-bold ${cs.text} truncate">${c.code}</span>
+                  ${!isNarrow ? `<span class="hidden sm:inline-block shrink-0 text-[8px] font-semibold px-1 rounded whitespace-nowrap ${cs.badge}">${groupBadge}</span>` : ''}
                 </div>
-                ${heightPx >= 34 && !isNarrow ? `<span class="text-[7px] sm:text-[9px] font-semibold ${cs.badge} w-fit px-1 rounded mt-0.5 sm:hidden">${isLecture ? 'LEC' : 'TUT'}</span>` : ''}
-                ${heightPx >= 46 ? `<span class="text-[7px] sm:text-[9.5px] ${cs.sub} truncate mt-0.5">${venueShort}</span>` : ''}
+                ${heightPx >= 24 && !isNarrow ? `<span class="text-[6.5px] sm:text-[8.5px] font-semibold ${cs.badge} w-fit px-1 rounded mt-[1px] whitespace-nowrap sm:hidden">${groupBadge}</span>` : ''}
+                ${heightPx >= 36 ? `<span class="text-[6.5px] sm:text-[9px] ${cs.sub} truncate mt-[1px]">${venueShort}</span>` : ''}
               </div>
             </button>
           `;
@@ -927,9 +893,6 @@
       }).join('');
     }
 
-    // =========================================================================
-    // 4. NAVIGATION & MODALS
-    // =========================================================================
     function switchView(view) {
       currentView = view;
       ['weekly', 'glance', 'daily', 'directory'].forEach(v => {
@@ -1030,9 +993,6 @@
       modal.classList.remove('flex');
     }
 
-    // =========================================================================
-    // 5. PDF IMPORT (PDF.js) & SAMPLE RESET
-    // =========================================================================
     const dropZone = document.getElementById('drop-zone');
     ['dragenter', 'dragover'].forEach(evt => {
       dropZone.addEventListener(evt, e => {
@@ -1101,7 +1061,6 @@
     }
 
     function parseNtuTimetableText(text) {
-      // Best-effort regex parser for NTU/NIE Allocated Courses table rows
       const results = [];
       const rowRegex = /([A-Z]{3}\d{2}[A-Z0-9])\s+((?:Tutorial|Lecture)\s+Group\s+\d+)\s+(MON|TUE|WED|THU|FRI|SAT)\s+(\d{4})\s+(\d{4})\s+([\d\/,\s]+?)\s+([0-9A-Za-z\-,\(\)\s]+?)(?=\s+[A-Z]{3}\d{2}[A-Z0-9]\s+(?:Tutorial|Lecture)|$)/gi;
       let m;
@@ -1139,9 +1098,6 @@
       showToast('Reset to pre-loaded Jan 2027 Semester timetable', 'info');
     }
 
-    // =========================================================================
-    // 6. INIT
-    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       renderHeader();
       populateWeekSelector();
